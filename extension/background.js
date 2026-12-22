@@ -1,6 +1,9 @@
 // background.js - service worker. Its only job is to keep one offscreen document
 // alive (which hosts the model) and relay detection requests to it.
 
+// Lets the content script keep the placeholder key map across reloads, in memory only.
+chrome.storage.session.setAccessLevel({ accessLevel: 'TRUSTED_AND_UNTRUSTED_CONTEXTS' })
+
 let creating = null
 
 async function ensureOffscreen() {

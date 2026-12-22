@@ -32,43 +32,57 @@
   }
   let termList = []
   let activeMap = {} // placeholder -> original, for rehydrating the reply
-  let nerSpans = [] // on-device name/place detections for the current draft
+  let ner = { text: null, spans: [] } // model result, valid ONLY for exactly this text
   let lastScanned = null // null so the first (even empty) scan warms the model
-  let nerReady = false // flips true on the first successful model response
   let nerFailed = false // model could not load / errored -> fall back to the sniffer
-  let nerWarmStart = 0 // when we first asked, to time out a model that never warms
 
   chrome.storage?.sync?.get(['terms'], (r) => {
     termList = (r.terms || '').split(',').map((t) => t.trim()).filter(Boolean)
   })
+  // The key map lives in memory-only session storage, so it survives a reload and
+  // is gone when the browser closes.
+  try {
+    chrome.storage.session.get(['airlock_map'], (r) => {
+      if (chrome.runtime.lastError || !r?.airlock_map) return
+      activeMap = Object.assign({}, r.airlock_map, activeMap)
+      rehydrateNode(document.body)
+    })
+  } catch (_e) {}
 
-  // Ask the offscreen model (via the service worker) to find names/places.
-  // Best-effort: any failure just leaves nerSpans empty and rules/terms still run.
+  // Ask the offscreen model (via the service worker) to find names/places in
+  // exactly this text. Resolves to null when the model could not check it.
+  function scan(text) {
+    if (ner.text === text) return Promise.resolve(ner.spans)
+    return new Promise((resolve) => {
+      let done = false
+      const finish = (spans) => {
+        if (done) return
+        done = true
+        clearTimeout(timer)
+        nerFailed = !spans
+        if (spans) ner = { text, spans }
+        resolve(spans)
+      }
+      const timer = setTimeout(() => finish(null), 30000)
+      try {
+        chrome.runtime.sendMessage({ type: 'airlock-ner', text }, (resp) => {
+          if (chrome.runtime.lastError || !resp || !resp.ok) return finish(null)
+          finish(resp.spans || [])
+        })
+      } catch (_e) {
+        finish(null)
+      }
+    })
+  }
   function requestNer(text) {
-    if (!proActive || !USE_MODEL || nerFailed) return
-    if (text === lastScanned) return
+    if (!proActive || !USE_MODEL || text === lastScanned) return
     lastScanned = text
-    // Don't strand Pro on "loading names…" if the model never warms (offscreen
-    // blocked, load error, very slow): after a grace period, fall back to the
-    // heuristic sniffer so names/orgs still get locked.
-    if (!nerWarmStart) {
-      nerWarmStart = Date.now()
-      setTimeout(() => { if (!nerReady) { nerFailed = true; refresh() } }, 12000)
-    }
-    try {
-      chrome.runtime.sendMessage({ type: 'airlock-ner', text }, (resp) => {
-        if (chrome.runtime.lastError || !resp || !resp.ok) {
-          // a hard error (no offscreen doc, model failed to load) -> stop waiting
-          if (chrome.runtime.lastError || (resp && resp.error)) { nerFailed = true; refresh() }
-          return
-        }
-        nerReady = true
-        nerSpans = resp.spans || []
-        refresh()
-      })
-    } catch (_e) {
-      nerFailed = true // messaging unavailable; sniffer + rules still apply
-    }
+    scan(text).then(refresh)
+  }
+  // Model positions are only used for the text they were computed from.
+  function lockable(text, base) {
+    if (!proActive) return []
+    return (ner.text === text ? ner.spans : []).concat(sniffProspects(text, base.spans))
   }
 
   // --- find the compose box across the major chat UIs ---------------------
@@ -98,6 +112,11 @@
   function boxText(el) {
     if (el.tagName === 'TEXTAREA') return el.value
     // contenteditable: innerText follows the rendered <p> structure; fall back to textContent
+    // Rich editors keep one <p> per line; innerText would double every break.
+    const lines = [...el.children]
+    if (lines.length && lines.every((c) => c.tagName === 'P')) {
+      return lines.map((c) => c.innerText.replace(/\n$/, '')).join('\n').replace(/\u00a0/g, ' ')
+    }
     return (el.innerText || el.textContent || '').replace(/ /g, ' ')
   }
   // Copy text reliably under a click gesture (no clipboard permission needed).
@@ -182,8 +201,9 @@
 
   let nerTimer = null
   let holdUntil = 0 // pause status updates briefly after a Redact so the hint stays visible
+  let locking = false
   function refresh() {
-    if (Date.now() < holdUntil) return
+    if (locking || Date.now() < holdUntil) return
     const box = findBox()
     if (!box) {
       pill.classList.remove('airlock-armed')
@@ -199,22 +219,14 @@
       clearTimeout(nerTimer)
       nerTimer = setTimeout(() => requestNer(text), 350)
     }
-    const base = redact(text, termList)
-    // Pro locks suspected names/orgs too. Once the model is warm we lock the UNION
-    // of its spans and the heuristic sniffer (the cased model misses lowercase
-    // names; the sniffer backfills them). Model spans go first so they win any
-    // overlap. Free leaves all of this surfaced as "exposed" below instead.
-    const lockNames = proActive
-      ? (USE_MODEL && nerReady ? nerSpans.concat(sniffProspects(text, base.spans)) : sniffProspects(text, base.spans))
-      : []
-    const { spans } = proActive ? redact(text, termList, lockNames) : base
-    // PRO + model: while it warms, never claim "clean" for names we haven't
-    // checked. But if the model failed/timed out, fall through to sniffer locking.
-    if (proActive && USE_MODEL && !nerReady && !nerFailed) {
+    const base = redact(text, termList, [], activeMap)
+    const { spans } = proActive ? redact(text, termList, lockable(text, base), activeMap) : base
+    // PRO + model: never claim "clean" for text the model has not checked yet.
+    if (proActive && USE_MODEL && text.trim() && ner.text !== text && !nerFailed) {
       pill.classList.add('airlock-warming')
       proBtn.hidden = true
       pill.classList.toggle('airlock-armed', spans.length > 0)
-      countEl.textContent = spans.length ? `${spans.length} found, loading names…` : 'loading names…'
+      countEl.textContent = spans.length ? `${spans.length} found, checking names…` : 'checking names…'
       return
     }
     pill.classList.remove('airlock-warming')
@@ -241,48 +253,67 @@
     }
   }
 
-  btn.addEventListener('click', async () => {
-    if (pill.dataset.mode === 'pro') { window.open(PRICING_URL, '_blank'); return }
-    const box = findBox()
-    if (!box) return
-    const text = boxText(box)
-    const cbase = redact(text, termList)
-    const cLockNames = proActive
-      ? (USE_MODEL && nerReady ? nerSpans.concat(sniffProspects(text, cbase.spans)) : sniffProspects(text, cbase.spans))
-      : []
-    const { redacted, map, spans } = proActive ? redact(text, termList, cLockNames) : cbase
-    if (!spans.length) {
-      // nothing to lock: give a reassuring beat instead of a dead click
-      holdUntil = Date.now() + 1600
-      countEl.textContent = 'All clean ✓'
-      pill.classList.add('airlock-flash')
-      setTimeout(() => pill.classList.remove('airlock-flash'), 600)
-      return
-    }
-    holdUntil = Date.now() + 4000 // hold status through the async replace
-    const how = await applyRedaction(box, redacted)
-    holdUntil = Date.now() + 4000
-    pill.classList.remove('airlock-armed')
-    if (how === 'inplace') {
-      activeMap = Object.assign(activeMap, map) // remember so we can restore the reply
-      // keep the upsell visible: free locked the rules, but names may still be exposed
-      const pros = proActive ? [] : sniffProspects(text, spans)
-      updatePro(pros, 1)
-      countEl.textContent = 'Locked ✓'
-    } else {
-      countEl.textContent = 'Could not lock here, use the popup'
-    }
+  function flash(message, ms) {
+    holdUntil = Date.now() + ms
+    countEl.textContent = message
     pill.classList.add('airlock-flash')
     setTimeout(() => pill.classList.remove('airlock-flash'), 600)
+  }
+
+  async function lock() {
+    let box = findBox()
+    if (!box) return
+    let text = boxText(box)
+    let checked = true
+    if (proActive && USE_MODEL) {
+      countEl.textContent = 'checking names…'
+      // Wait for the model to read exactly what is in the box right now.
+      for (let tries = 0; ; tries++) {
+        const spans = await scan(text)
+        box = findBox()
+        if (!box) return
+        if (boxText(box) === text) {
+          checked = !!spans
+          break
+        }
+        if (tries === 2) return flash('Still typing. Click Lock again', 2500)
+        text = boxText(box)
+      }
+    }
+    const base = redact(text, termList, [], activeMap)
+    const { redacted, map, spans } = proActive ? redact(text, termList, lockable(text, base), activeMap) : base
+    if (!spans.length) {
+      // nothing to lock: give a reassuring beat instead of a dead click
+      return flash(checked ? 'All clean ✓' : 'Names not checked. Read before sending', checked ? 1600 : 5000)
+    }
+    const how = await applyRedaction(box, redacted)
+    pill.classList.remove('airlock-armed')
+    if (how !== 'inplace') return flash('Could not lock here, use the popup', 4000)
+    activeMap = Object.assign(activeMap, map) // remember so we can restore the reply
+    try { chrome.storage.session.set({ airlock_map: activeMap }, () => void chrome.runtime.lastError) } catch (_e) {}
+    // keep the upsell visible: free locked the rules, but names may still be exposed
+    updatePro(proActive ? [] : sniffProspects(text, spans), 1)
+    flash(checked ? 'Locked ✓' : 'Locked, but names not checked', checked ? 4000 : 6000)
+  }
+
+  btn.addEventListener('click', async () => {
+    if (pill.dataset.mode === 'pro') { window.open(PRICING_URL, '_blank'); return }
+    if (locking) return
+    locking = true
+    try { await lock() } finally { locking = false }
   })
 
   // --- restore real values in the assistant's reply -----------------------
+  // Only ever rewrite what is displayed. Anything the user can edit is what gets
+  // sent, so real values must never be written back into it.
+  const EDITABLE = 'textarea, input, [contenteditable]:not([contenteditable="false"]), #airlock-pill'
   function rehydrateNode(node) {
     if (!Object.keys(activeMap).length) return
     const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT)
     const placeholders = Object.keys(activeMap)
     let n
     while ((n = walker.nextNode())) {
+      if (n.parentElement?.closest(EDITABLE)) continue
       if (placeholders.some((p) => n.nodeValue.includes(p))) {
         n.nodeValue = rehydrate(n.nodeValue, activeMap)
       }

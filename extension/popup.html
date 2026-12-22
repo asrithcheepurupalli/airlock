@@ -124,6 +124,10 @@
       .prolink { background: none; border: none; padding: 0; color: var(--grey);
         font: 600 11.5px var(--sans); cursor: pointer; text-decoration: underline; }
       .prolink:hover { color: var(--ink); }
+      .prolink-buy { display: inline-block; margin-right: 14px; padding: 7px 14px; border-radius: 999px;
+        background: var(--red); color: #fff; text-decoration: none; font-weight: 700; }
+      .prolink-buy:hover { color: #fff; background: #a60d26; }
+      .prolink-buy[hidden] { display: none; }
       .actpanel { margin-top: 11px; display: flex; flex-direction: column; gap: 8px; }
       .actpanel[hidden] { display: none; }
       .actpanel input { font-family: var(--mono); font-size: 11.5px; }
@@ -175,6 +179,7 @@
       <a id="proupg">Get Pro</a></p>
 
     <div class="prozone">
+      <button class="prolink prolink-buy" id="getpro" type="button">Get Airlock Pro</button>
       <button class="prolink" id="actoggle" type="button">Have a Pro key? Activate</button>
       <div class="actpanel" id="actpanel" hidden>
         <input id="lickey" spellcheck="false" placeholder="Paste your Airlock Pro key" />

@@ -10,7 +10,7 @@
 // download disappears and the manifest can declare zero network permissions.
 
 import { pipeline, env } from '@huggingface/transformers'
-import { aggregate } from './ner-aggregate.js'
+import { detectInChunks } from './ner-aggregate.js'
 
 // Pull weights from the HF CDN on first run, then cache. (Bundled in prod.)
 env.allowLocalModels = false
@@ -37,8 +37,7 @@ self.onmessage = async (e) => {
     if (!extractor) self.postMessage({ type: 'status', status: 'loading' })
     const ex = await getExtractor()
     self.postMessage({ type: 'status', status: 'ready' })
-    const tokens = await ex(text)
-    self.postMessage({ type: 'result', id, spans: aggregate(tokens, text) })
+    self.postMessage({ type: 'result', id, spans: await detectInChunks(ex, text) })
   } catch (err) {
     self.postMessage({ type: 'error', id, message: String(err?.message || err) })
   }

@@ -106,6 +106,8 @@ export default function Demo() {
     setAnswer('')
     setRawAnswer('')
     try {
+      // The relay is dev-only (server.js). Production goes straight to the demo reply.
+      if (!import.meta.env.DEV) throw new Error('no relay')
       const res = await fetch('/api/complete', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },

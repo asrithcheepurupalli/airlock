@@ -251,7 +251,6 @@ export default function App() {
             <ul>
               <li>Everything in Free, plus the model</li>
               <li>Auto-catches names, orgs and places</li>
-              <li>Curated packs for health, legal, code</li>
               <li>Replies restore your real values, locally</li>
             </ul>
             <a className="tier-btn gumroad-button" href={links.pro}>{proLabel}</a>

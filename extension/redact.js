@@ -179,7 +179,7 @@
     return out
   }
 
-  function redact(text, customTerms, nerSpans) {
+  function redact(text, customTerms, nerSpans, known) {
     customTerms = customTerms || []
     nerSpans = nerSpans || []
     const detectors = DETECTORS.slice()
@@ -193,6 +193,9 @@
       for (let i = start; i < end; i++) claimed[i] = true
       return true
     }
+
+  // Placeholders already in the draft are never re-read as names or terms.
+  for (const m of text.matchAll(/\[[A-Z_]+_\d+\]/g)) claim(m.index, m.index + m[0].length)
 
     for (const det of detectors) {
       det.re.lastIndex = 0
@@ -229,6 +232,14 @@
     const byOriginal = new Map()
     const map = {}
     const spans = []
+  // Carry earlier messages forward: a value keeps its placeholder, and a new value
+  // never reuses a number that already means something else.
+  for (const [ph, original] of Object.entries(known || {})) {
+    const m = ph.match(/^\[([A-Z_]+)_(\d+)\]$/)
+    if (!m) continue
+    counters[m[1]] = Math.max(counters[m[1]] || 0, Number(m[2]))
+    byOriginal.set(`${m[1]}:${original.toLowerCase()}`, ph)
+  }
     for (const f of found) {
       const key = `${f.type}:${f.original.toLowerCase()}`
       let placeholder = byOriginal.get(key)
@@ -236,8 +247,8 @@
         counters[f.type] = (counters[f.type] || 0) + 1
         placeholder = `[${f.type}_${counters[f.type]}]`
         byOriginal.set(key, placeholder)
-        map[placeholder] = f.original
       }
+        if (!map[placeholder]) map[placeholder] = f.original
       spans.push(Object.assign({}, f, { placeholder }))
     }
 

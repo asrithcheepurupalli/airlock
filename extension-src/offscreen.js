@@ -13,7 +13,7 @@
 // network at runtime.
 
 import { pipeline, env } from '@huggingface/transformers'
-import { aggregate } from '../src/ner-aggregate.js'
+import { detectInChunks } from '../src/ner-aggregate.js'
 
 // Everything comes from the packaged extension, never the network.
 env.allowRemoteModels = false
@@ -54,8 +54,7 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
   ;(async () => {
     try {
       const ex = await getExtractor()
-      const tokens = await ex(msg.text)
-      sendResponse({ ok: true, spans: aggregate(tokens, msg.text) })
+      sendResponse({ ok: true, spans: await detectInChunks(ex, msg.text) })
     } catch (err) {
       console.error('[airlock] NER inference error:', err) // rare; keep for support
       sendResponse({ ok: false, error: String(err?.message || err) })

@@ -78,6 +78,13 @@ export default async function handler(req, res) {
 
   const saleId = p.sale_id || p.id || licenseKey
 
+  // Without a device id the token would work on every machine, so ask for one.
+  if (!deviceId && seatConfigured()) {
+    return res.status(400).json({
+      error: 'Open this page in the browser where Airlock is installed, so your key can be tied to it.',
+    })
+  }
+
   // Floating seat: one device per sale. If a device is given and the store is
   // configured, claim the seat; refuse if another device already holds it. The
   // device id also goes into the token, binding it to this device.

@@ -381,7 +381,7 @@ button.link { background: none; color: var(--muted); padding: 0; font-size: 12px
 @media (max-width: 760px) {
   .nav-right { gap: 14px; }
   .nav-right a:not(.nav-cta) { display: none; }
-  .grid, .contrast, .steps, .pillars, .audience, .stakes { grid-template-columns: 1fr; }
+  .grid, .contrast, .steps, .pillars, .audience, .stakes, .tiers { grid-template-columns: 1fr; }
   .band { padding: 52px 18px; margin-top: 52px; }
   .how, .who { margin-top: 52px; }
   .stages-inner { padding: 0 18px; }

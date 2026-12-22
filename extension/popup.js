@@ -4,7 +4,7 @@
 // orgs the free build can't lock are surfaced as "exposed" with a Get Pro nudge.
 ;(function () {
   const { redact, sniffProspects, CATEGORY_COLORS } = window.AirlockEngine
-  const PRICING_URL = 'https://airlock.made-by-ac.com/#pricing'
+  const PRO_URL = 'https://madebyac.gumroad.com/l/airlock' // Gumroad checkout, straight to buy
   const inEl = document.getElementById('in')
   const termsEl = document.getElementById('terms')
   const outEl = document.getElementById('out')
@@ -14,6 +14,7 @@
   const proNote = document.getElementById('pronote')
   const proNoteText = document.getElementById('pronote-text')
   const proUpg = document.getElementById('proupg')
+  const getPro = document.getElementById('getpro')
   const actToggle = document.getElementById('actoggle')
   const actPanel = document.getElementById('actpanel')
   const licKey = document.getElementById('lickey')
@@ -60,7 +61,7 @@
     }
     detectedEl.innerHTML = html
     const chip = document.getElementById('prochip')
-    if (chip) chip.addEventListener('click', openPricing)
+    if (chip) chip.addEventListener('click', openBuy)
   }
 
   // The "what leaves" view, rendered from the original text: rule/term hits become
@@ -94,6 +95,22 @@
     else { statusEl.textContent = 'all clear'; statusEl.className = 'status clear' }
   }
 
+  // Pro: the same on-device model the chat pages use. Results are only valid for
+  // the exact text they came from.
+  let ner = { text: null, spans: [], failed: false }
+  let nerTimer = null
+  function scanLater(text) {
+    clearTimeout(nerTimer)
+    nerTimer = setTimeout(() => {
+      const finish = (resp) => {
+        const ok = !chrome.runtime.lastError && resp && resp.ok
+        ner = { text, spans: ok ? resp.spans || [] : [], failed: !ok }
+        if (inEl.value === text) run()
+      }
+      try { chrome.runtime.sendMessage({ type: 'airlock-ner', text }, finish) } catch (_e) { finish(null) }
+    }, 300)
+  }
+
   function run() {
     const terms = termsEl.value.split(',').map((t) => t.trim()).filter(Boolean)
     // First pass: rules + terms. Then sniff names/orgs in the gaps. On Pro we feed
@@ -101,14 +118,20 @@
     // on Free they stay surfaced as "exposed" to show exactly what Pro would catch.
     const base = redact(inEl.value, terms)
     const pros = sniffProspects(inEl.value, base.spans)
-    const { redacted, spans } = proActive ? redact(inEl.value, terms, pros) : base
+    const useModel = proActive && !!inEl.value.trim() && !!chrome.runtime?.sendMessage
+    const pending = useModel && ner.text !== inEl.value
+    if (pending) scanLater(inEl.value)
+    const modelSpans = useModel && !pending ? ner.spans : []
+    const { redacted, spans } = proActive ? redact(inEl.value, terms, modelSpans.concat(pros)) : base
     const exposed = proActive ? [] : pros
     const hasText = !!inEl.value.trim()
     lastRedacted = hasText ? redacted : ''
     renderChips(spans, exposed)
     renderOut(inEl.value, spans, exposed, hasText)
     setStatus(spans, exposed, hasText)
-    copyBtn.disabled = !spans.length
+    copyBtn.disabled = pending || !spans.length
+    if (pending) { statusEl.textContent = 'checking names'; statusEl.className = 'status warn' }
+    else if (useModel && ner.failed) { statusEl.textContent = 'names not checked'; statusEl.className = 'status warn' }
     if (hasText && exposed.length) {
       proNoteText.textContent = exposedLabel(exposed)
       proNote.hidden = false
@@ -117,9 +140,9 @@
     }
   }
 
-  function openPricing() {
-    if (chrome.tabs?.create) chrome.tabs.create({ url: PRICING_URL })
-    else window.open(PRICING_URL, '_blank')
+  function openBuy() {
+    if (chrome.tabs?.create) chrome.tabs.create({ url: PRO_URL })
+    else window.open(PRO_URL, '_blank')
   }
 
   inEl.addEventListener('input', run)
@@ -127,7 +150,8 @@
     chrome.storage?.sync?.set({ terms: termsEl.value })
     run()
   })
-  proUpg.addEventListener('click', openPricing)
+  proUpg.addEventListener('click', openBuy)
+  getPro.addEventListener('click', openBuy)
   copyBtn.addEventListener('click', async () => {
     if (!lastRedacted) return
     await navigator.clipboard.writeText(lastRedacted)
@@ -145,11 +169,13 @@
   function reflectPro(state) {
     proActive = !!(state && state.pro)
     if (proActive) {
+      getPro.hidden = true
       actToggle.hidden = true
       actPanel.hidden = true
       proBadge.hidden = false
       proNote.hidden = true
     } else {
+      getPro.hidden = false
       actToggle.hidden = false
       proBadge.hidden = true
     }

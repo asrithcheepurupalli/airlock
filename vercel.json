@@ -1,6 +1,10 @@
 {
   "rewrites": [
     {
+      "source": "/activate",
+      "destination": "/activate.html"
+    },
+    {
       "source": "/demo",
       "destination": "/demo.html"
     },

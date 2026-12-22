@@ -51,4 +51,17 @@ for (const [text, terms, expect, mode] of CASES) {
   console.log(`${ok ? 'PASS' : 'FAIL'} [${mode}] ${JSON.stringify(text).slice(0, 42).padEnd(44)} want ${JSON.stringify(expect).padEnd(13)} got ${JSON.stringify(found)}`)
   ok ? pass++ : fail++
 }
+// Numbering carries across messages, and placeholders are never re-read.
+const r2 = redact
+const first = r2('mail a@x.co', [])
+const second = r2('mail b@y.co and A@X.CO, [EMAIL_1] again', ['email'], [], first.map)
+for (const [name, ok] of [
+  ['new value gets a new number', second.map['[EMAIL_2]'] === 'b@y.co'],
+  ['known value keeps its number', second.redacted === 'mail [EMAIL_2] and [EMAIL_1], [EMAIL_1] again'],
+]) {
+  console.log(`${ok ? 'PASS' : 'FAIL'} [map]  ${name}`)
+  ok ? pass++ : fail++
+}
+
 console.log(`\n${pass}/${pass + fail} passing`)
+if (fail) process.exit(1)

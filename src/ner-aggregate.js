@@ -86,3 +86,29 @@ export function aggregate(tokens, text) {
   }
   return spans
 }
+
+// The model silently ignores everything past its input limit, so a long draft is
+// scanned in overlapping pieces and the positions are mapped back.
+const CHUNK = 700
+const OVERLAP = 100
+export async function detectInChunks(extractor, text) {
+  const spans = []
+  let start = 0
+  while (start < text.length) {
+    let end = Math.min(start + CHUNK, text.length)
+    if (end < text.length) {
+      const cut = text.slice(start, end).search(/\s\S*$/)
+      if (cut > OVERLAP) end = start + cut
+    }
+    const piece = text.slice(start, end)
+    for (const s of aggregate(await extractor(piece), piece)) {
+      const span = { ...s, start: s.start + start, end: s.end + start }
+      if (!spans.some((p) => span.start < p.end && p.start < span.end)) spans.push(span)
+    }
+    if (end >= text.length) break
+    let next = end - OVERLAP
+    while (next < end && !/\s/.test(text[next - 1])) next++ // start on a whole word
+    start = next
+  }
+  return spans
+}
