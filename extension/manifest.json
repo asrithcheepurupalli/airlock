@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Airlock, privacy firewall for AI",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "Redact emails, secrets and client data on-device before your prompt reaches ChatGPT, Claude or Gemini, then restore them.",
   "permissions": ["storage", "offscreen"],
   "background": { "service_worker": "background.js" },

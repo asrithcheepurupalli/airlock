@@ -50,7 +50,9 @@ const LEAK = [
 // and PRO_URL for the Stripe checkout once payments are wired. Until then the
 // buttons collect interest instead of dead-ending.
 const STORE_URL = 'https://chromewebstore.google.com/detail/hbeghlogdgpojhmffabecfekegldapjc' // Chrome Web Store (live)
-const PRO_URL = 'https://madebyac.gumroad.com/l/airlock' // Gumroad checkout (opens as an overlay)
+const PRO_URL = 'https://madebyac.gumroad.com/l/airlock' // Gumroad checkout
+// Launch offer: the code is limited to the first 50 buyers in Gumroad.
+const LAUNCH_URL = 'https://madebyac.gumroad.com/l/airlock/LAUNCH49'
 const links = {
   free: STORE_URL || 'mailto:asrith@made-by-ac.com?subject=Notify%20me%20when%20Airlock%20launches',
   pro: PRO_URL || 'mailto:asrith@made-by-ac.com?subject=Airlock%20Pro%20waitlist',
@@ -121,6 +123,7 @@ export default function App() {
       </nav>
 
       <header className="hero" id="top">
+        <a className="launch-pill" href={LAUNCH_URL}><b>Launch offer</b> Pro for $49 with code LAUNCH49, first 50 buyers</a>
         <p className="eyebrow">A <Wordmark name="made" /> product</p>
         <h1>The AI you use should never see your client's name.</h1>
         <p className="lede">Airlock is a privacy firewall for AI. It strips names, emails,
@@ -147,6 +150,13 @@ export default function App() {
           <Demo />
         </div>
       </header>
+
+      <section className="film" aria-label="Airlock launch film">
+        <h2>Watch it in 26 seconds</h2>
+        <video controls playsInline preload="none" poster="/launch-poster.jpg" width="1920" height="1080">
+          <source src="/launch.mp4" type="video/mp4" />
+        </video>
+      </section>
 
       <section className="band">
         <div className="band-inner">
@@ -246,12 +256,13 @@ export default function App() {
             <h3>Pro</h3>
             <p className="price">$59<span> once</span></p>
             <p className="tier-sub">Pay once. No subscription, ever.</p>
+            <p className="tier-offer">$49 with code LAUNCH49 for the first 50 buyers</p>
             <ul>
               <li>Everything in Free, plus the model</li>
               <li>Auto-catches names, orgs and places</li>
               <li>Replies restore your real values, locally</li>
             </ul>
-            <a className="tier-btn" href={links.pro}>{proLabel}</a>
+            <a className="tier-btn" href={LAUNCH_URL}>{proLabel}</a>
           </div>
           <div className="tier">
             <h3>Practice</h3>

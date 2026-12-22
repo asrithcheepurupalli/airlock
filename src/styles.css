@@ -470,3 +470,13 @@ textarea, .terms, .card, .answer-body, .safe-text { border-radius: 16px; }
 }
 
 .pricing-note a { color: var(--ink); font-weight: 600; }
+
+/* launch offer + film */
+.launch-pill { display: inline-block; margin: 0 0 20px; padding: 8px 16px; border-radius: 999px; font-size: 13.5px; text-decoration: none; color: var(--ink);
+  background: var(--glass); border: 1px solid rgba(200, 16, 46, 0.35); box-shadow: var(--shade); }
+.launch-pill b { color: var(--red); margin-right: 6px; }
+.tier-offer { margin: -8px 0 14px; font-size: 13px; font-weight: 600; color: var(--red); }
+.film { max-width: 1000px; margin: 72px auto 0; padding: 0 24px; text-align: center; }
+.film h2 { font-size: clamp(26px, 4vw, 38px); margin: 0 0 24px; }
+.film video { display: block; width: 100%; height: auto; border-radius: 24px; border: 1px solid var(--edge); box-shadow: var(--shade); background: var(--bg); }
+@media (max-width: 760px) { .film { margin-top: 52px; } .launch-pill { font-size: 12.5px; } }
