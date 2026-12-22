@@ -57,7 +57,7 @@ const links = {
   talk: 'mailto:asrith@made-by-ac.com?subject=Airlock%20for%20my%20team',
 }
 const freeLabel = STORE_URL ? 'Add to Chrome, free' : 'Notify me at launch'
-const proLabel = PRO_URL ? 'Get Pro, $129 once' : 'Join the Pro waitlist'
+const proLabel = PRO_URL ? 'Get Pro, $59 once' : 'Join the Pro waitlist'
 
 const STAKES = [
   ['Deleted is not deleted', 'A 2025 court order forced OpenAI to preserve chats people had already erased. The provider keeps a copy whether you want it or not.'],
@@ -244,7 +244,7 @@ export default function App() {
           <div className="tier featured">
             <span className="tier-flag">Recommended</span>
             <h3>Pro</h3>
-            <p className="price">$129<span> once</span></p>
+            <p className="price">$59<span> once</span></p>
             <p className="tier-sub">Pay once. No subscription, ever.</p>
             <ul>
               <li>Everything in Free, plus the model</li>
