@@ -3,170 +3,139 @@
   <head>
     <meta charset="UTF-8" />
     <style>
-      @font-face {
-        font-family: "Fraunces"; src: url("fonts/Fraunces.ttf") format("truetype");
-        font-weight: 100 900; font-style: normal; font-display: swap;
-      }
-      @font-face {
-        font-family: "Fraunces"; src: url("fonts/Fraunces-Italic.ttf") format("truetype");
-        font-weight: 100 900; font-style: italic; font-display: swap;
-      }
+      @font-face { font-family: "Fraunces"; src: url("fonts/Fraunces.ttf") format("truetype"); font-weight: 100 900; font-style: normal; font-display: swap; }
+      @font-face { font-family: "Fraunces"; src: url("fonts/Fraunces-Italic.ttf") format("truetype"); font-weight: 100 900; font-style: italic; font-display: swap; }
       :root {
-        --paper: #f6f3ee; --card: #fbfaf6; --field: #ffffff; --ink: #0b0b0c; --grey: #7c7770;
-        --line: #ddd5c8; --red: #c8102e; --ok: #15803d; --okbg: #eef5ee; --okline: #bcd6bf;
+        --paper: #f6f3ee; --ink: #0b0b0c; --grey: #6f6a63; --red: #c8102e; --red-deep: #a60d26;
+        --ok: #15803d; --gold: #bd9b4e; --gold-ink: #8a6d24;
+        --glass: rgba(255, 255, 255, 0.58); --field: rgba(255, 255, 255, 0.82);
+        --edge: rgba(255, 255, 255, 0.9); --line: rgba(11, 11, 12, 0.09);
+        --shade: 0 1px 2px rgba(40, 28, 12, 0.05), 0 10px 28px -16px rgba(40, 28, 12, 0.28);
+        --wash-a: rgba(200, 16, 46, 0.14); --wash-b: rgba(189, 155, 78, 0.24);
         --sans: ui-sans-serif, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
         --mono: ui-monospace, "SF Mono", Menlo, monospace;
+        color-scheme: light dark;
       }
       @media (prefers-color-scheme: dark) {
         :root {
-          --paper: #0e0e0f; --card: #161616; --field: #1b1b1c; --ink: #f4f1ea; --grey: #9a948b;
-          --line: #2a2a2b; --okbg: #14241a; --okline: #2f5a3c;
+          --paper: #0f0e0e; --ink: #f4f1ea; --grey: #a39d94; --gold-ink: #d8b765; --ok: #4ade80;
+          --glass: rgba(255, 255, 255, 0.055); --field: rgba(255, 255, 255, 0.07);
+          --edge: rgba(255, 255, 255, 0.1); --line: rgba(255, 255, 255, 0.09);
+          --shade: 0 14px 32px -18px rgba(0, 0, 0, 0.9);
+          --wash-a: rgba(200, 16, 46, 0.26); --wash-b: rgba(189, 155, 78, 0.16);
         }
       }
       * { box-sizing: border-box; }
+      [hidden] { display: none !important; }
       body {
-        width: 376px; margin: 0; padding: 20px 20px 16px; background: var(--paper);
-        color: var(--ink); font: 13px/1.55 var(--sans); -webkit-font-smoothing: antialiased;
-        animation: pop-in 0.32s cubic-bezier(0.2, 0.8, 0.2, 1);
+        width: 380px; margin: 0; padding: 14px 14px 12px; color: var(--ink); font: 13px/1.5 var(--sans);
+        -webkit-font-smoothing: antialiased;
+        background:
+          radial-gradient(260px 190px at 96% -4%, var(--wash-a), transparent 70%),
+          radial-gradient(300px 220px at -8% 38%, var(--wash-b), transparent 70%),
+          var(--paper);
       }
-      @keyframes pop-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+      .glass { background: var(--glass); border: 1px solid var(--edge); border-radius: 18px; box-shadow: var(--shade);
+        -webkit-backdrop-filter: blur(18px) saturate(170%); backdrop-filter: blur(18px) saturate(170%); }
 
-      .head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-      .mark { font-family: "Fraunces", Georgia, serif; font-style: italic; font-weight: 600;
-        font-size: 26px; letter-spacing: -0.01em; line-height: 1; }
+      .head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 2px 4px 12px; }
+      .mark { font-family: "Fraunces", Georgia, serif; font-style: italic; font-weight: 600; font-size: 24px; letter-spacing: -0.02em; line-height: 1; }
       .mark .dot { font-style: normal; color: var(--red); }
+      .status { font-size: 11px; font-weight: 600; color: var(--grey); background: var(--glass); border: 1px solid var(--edge);
+        box-shadow: var(--shade); border-radius: 999px; padding: 4px 11px; white-space: nowrap; transition: background .22s, color .22s; }
+      .status.hit { color: #fff; background: var(--red); border-color: transparent; }
+      .status.clear { color: var(--ok); }
+      .status.warn { color: var(--gold-ink); }
 
-      /* live status chip in the header */
-      .status { font-size: 11px; font-weight: 600; letter-spacing: 0.01em; color: var(--grey);
-        border: 1px solid var(--line); background: var(--card); border-radius: 999px;
-        padding: 4px 11px; white-space: nowrap; transition: all 0.22s ease; }
-      .status.hit { color: #fff; background: var(--red); border-color: var(--red); }
-      .status.clear { color: var(--ok); background: var(--okbg); border-color: var(--okline); }
-
-      .sub { color: var(--grey); margin: 9px 0 18px; font-size: 12.5px; }
-
-      label { display: block; font-weight: 600; font-size: 12px; margin: 0 0 7px; }
+      .compose { padding: 12px; }
+      label { display: block; font-weight: 600; font-size: 11.5px; margin: 0 2px 6px; }
       label .hint { font-weight: 400; color: var(--grey); }
-      .field { margin-bottom: 15px; }
+      .field + .field { margin-top: 10px; }
+      textarea, input { width: 100%; border: 1px solid var(--line); border-radius: 12px; background: var(--field); color: var(--ink);
+        padding: 9px 12px; font: 13px/1.5 var(--sans); resize: vertical; transition: border-color .18s, box-shadow .18s; }
+      textarea { min-height: 76px; display: block; }
+      textarea::placeholder, input::placeholder { color: var(--grey); opacity: .75; }
+      textarea:focus, input:focus { outline: none; border-color: rgba(200, 16, 46, 0.45); box-shadow: 0 0 0 3px rgba(200, 16, 46, 0.12); }
+      button:focus-visible, a:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
 
-      textarea, input {
-        width: 100%; border: 1px solid var(--line); border-radius: 12px; background: var(--field);
-        color: var(--ink); padding: 11px 13px; font: 13px/1.5 var(--sans); resize: vertical;
-        transition: border-color 0.18s ease, box-shadow 0.18s ease;
-      }
-      textarea { min-height: 92px; }
-      textarea::placeholder, input::placeholder { color: var(--grey); opacity: 0.55; }
-      textarea:focus, input:focus { outline: none; border-color: #b9c7bb;
-        box-shadow: 0 0 0 3px rgba(21, 128, 61, 0.14); }
-
-      /* live detection chips */
-      .detected { display: flex; flex-wrap: wrap; gap: 6px; min-height: 0; margin: 0 0 14px; }
+      .detected { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 2px 0; }
       .detected:empty { display: none; }
-      .dchip {
-        --c: var(--grey); display: inline-flex; align-items: center; gap: 6px;
-        font-size: 11.5px; font-weight: 600; color: var(--ink);
-        background: color-mix(in srgb, var(--c) 13%, transparent);
-        border: 1px solid color-mix(in srgb, var(--c) 32%, transparent);
-        border-radius: 999px; padding: 4px 10px 4px 8px;
-        animation: chip-in 0.26s cubic-bezier(0.2, 0.8, 0.2, 1) both;
-      }
+      .dchip { --c: var(--grey); display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; font-weight: 600;
+        background: color-mix(in srgb, var(--c) 13%, transparent); border: 1px solid color-mix(in srgb, var(--c) 30%, transparent);
+        border-radius: 999px; padding: 3px 10px 3px 8px; }
       .dchip i { width: 7px; height: 7px; border-radius: 50%; background: var(--c); }
-      @keyframes chip-in { from { opacity: 0; transform: scale(0.82); } to { opacity: 1; transform: none; } }
+      .dchip.pro { --c: var(--gold); cursor: pointer; }
 
-      .outwrap { border: 1px solid var(--line); border-radius: 14px; background: var(--card); overflow: hidden; }
-      .outhead { display: flex; align-items: center; justify-content: space-between;
-        padding: 9px 11px 9px 13px; border-bottom: 1px solid var(--line); }
-      .outlabel { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.07em; color: var(--grey); }
-
-      button.copy {
-        border: none; background: var(--ink); color: var(--paper); border-radius: 9px;
-        padding: 7px 13px; font: 600 12px var(--sans); cursor: pointer;
-        transition: transform 0.12s ease, opacity 0.2s ease, background 0.2s ease;
-      }
-      button.copy:hover:not(:disabled) { transform: translateY(-1px); }
-      button.copy:active:not(:disabled) { transform: scale(0.95); }
-      button.copy:disabled { opacity: 0.4; cursor: default; }
+      .outwrap { margin-top: 10px; overflow: hidden; }
+      .outhead { display: flex; align-items: center; justify-content: space-between; padding: 9px 9px 0 14px; }
+      .outlabel { font-size: 11.5px; font-weight: 600; }
+      button { font-family: var(--sans); cursor: pointer; }
+      button:active:not(:disabled) { transform: scale(0.97); }
+      button.copy { border: none; background: var(--ink); color: var(--paper); border-radius: 999px; padding: 7px 14px; font-size: 12px; font-weight: 600;
+        transition: transform .1s ease-out, opacity .2s, background .2s; }
+      button.copy:disabled { opacity: .3; cursor: default; }
       button.copy.done { background: var(--ok); color: #fff; }
+      .out { padding: 8px 14px 13px; min-height: 44px; max-height: 130px; overflow: auto; white-space: pre-wrap; word-break: break-word; font: 12px/1.75 var(--mono); }
+      .out:empty::before { content: "The locked version appears here, ready to paste."; color: var(--grey); font-family: var(--sans); }
+      .out .ph { --c: var(--grey); font: 600 11px var(--sans); color: var(--c); background: color-mix(in srgb, var(--c) 15%, transparent);
+        border-radius: 6px; padding: 2px 6px; white-space: nowrap; }
+      .out .exp { background: rgba(189, 155, 78, 0.2); border-bottom: 1.5px dashed var(--gold); border-radius: 3px; padding: 0 2px; }
 
-      .out {
-        padding: 13px; min-height: 56px; white-space: pre-wrap; word-break: break-word;
-        font-family: var(--mono); font-size: 12px; line-height: 1.7; color: var(--ink);
-      }
-      .out:empty::before { content: "Your locked version appears here, ready to paste."; color: var(--grey); opacity: 0.7; font-style: italic; }
-      /* placeholder pills inside the locked output */
-      .out .ph {
-        --c: var(--grey); font-family: var(--sans); font-weight: 600; font-size: 11px;
-        color: var(--c); background: color-mix(in srgb, var(--c) 14%, transparent);
-        border-bottom: 1.5px solid var(--c); border-radius: 4px; padding: 1px 5px; white-space: nowrap;
-      }
-
-      .foot { color: var(--grey); font-size: 11px; line-height: 1.5; margin: 15px 0 0;
-        padding-top: 12px; border-top: 1px solid var(--line); }
-      .foot b { color: var(--ink); font-weight: 600; }
-
-      /* free-tier upsell: suspected names/orgs we cannot lock */
-      .status.warn { color: #9a7b2e; background: rgba(189, 155, 78, 0.16); border-color: rgba(189, 155, 78, 0.45); }
-      .dchip.pro { --c: #bd9b4e; cursor: pointer; }
-      .dchip.pro:hover { background: color-mix(in srgb, #bd9b4e 24%, transparent); }
-      .out .exp { background: rgba(189, 155, 78, 0.18); border-bottom: 1.5px dashed #bd9b4e;
-        border-radius: 3px; padding: 0 2px; }
-      .pronote { margin: 13px 0 0; font-size: 12px; line-height: 1.6; color: var(--grey); }
-      .pronote[hidden] { display: none; }
-      .pronote b { color: #9a7b2e; font-weight: 600; }
+      .pronote { margin: 10px 4px 0; font-size: 12px; color: var(--grey); }
+      .pronote b { color: var(--gold-ink); }
       .pronote a { color: var(--ink); font-weight: 600; text-decoration: underline; cursor: pointer; }
-      @media (prefers-color-scheme: dark) {
-        .status.warn { color: #d8b765; }
-        .pronote b { color: #d8b765; }
-      }
 
-      /* Pro activation zone */
-      .prozone { margin: 14px 0 0; }
-      .prolink { background: none; border: none; padding: 0; color: var(--grey);
-        font: 600 11.5px var(--sans); cursor: pointer; text-decoration: underline; }
+      .prozone { margin-top: 10px; padding: 12px; }
+      .prorow { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+      .procopy { line-height: 1.35; }
+      .procopy b { display: block; font-size: 12.5px; }
+      .procopy span { font-size: 11.5px; color: var(--grey); }
+      .buy { flex: none; border: none; background: linear-gradient(180deg, #d41a37, var(--red-deep)); color: #fff; border-radius: 999px;
+        padding: 9px 15px; font-size: 12px; font-weight: 700; box-shadow: inset 0 1px 0 rgba(255,255,255,.28), 0 8px 18px -10px rgba(200,16,46,.9);
+        transition: transform .1s ease-out, filter .2s; }
+      .buy:hover { filter: brightness(1.08); }
+      .prolink { background: none; border: none; padding: 0; margin-top: 9px; color: var(--grey); font-size: 11.5px; font-weight: 600; text-decoration: underline; }
       .prolink:hover { color: var(--ink); }
-      .prolink-buy { display: inline-block; margin-right: 14px; padding: 7px 14px; border-radius: 999px;
-        background: var(--red); color: #fff; text-decoration: none; font-weight: 700; }
-      .prolink-buy:hover { color: #fff; background: #a60d26; }
-      .prolink-buy[hidden] { display: none; }
-      .actpanel { margin-top: 11px; display: flex; flex-direction: column; gap: 8px; }
-      .actpanel[hidden] { display: none; }
+      .actpanel { margin-top: 9px; display: flex; flex-direction: column; gap: 8px; }
       .actpanel input { font-family: var(--mono); font-size: 11.5px; }
-      .actbtn { border: none; background: var(--ink); color: var(--paper); border-radius: 9px;
-        padding: 9px; font: 600 12px var(--sans); cursor: pointer; transition: opacity 0.2s ease; }
-      .actbtn:disabled { opacity: 0.45; cursor: default; }
-      .actmsg { font-size: 11.5px; margin: 1px 0 0; min-height: 14px; line-height: 1.4; }
+      .actbtn { border: none; background: var(--ink); color: var(--paper); border-radius: 999px; padding: 9px; font-size: 12px; font-weight: 600; }
+      .actmsg { font-size: 11.5px; margin: 0 2px; line-height: 1.4; }
+      .actmsg:empty { display: none; }
       .actmsg.err { color: var(--red); }
       .actmsg.ok { color: var(--ok); }
-      .actmsg a { color: var(--ink); font-weight: 600; }
-      .probadge { display: inline-flex; align-items: center; gap: 7px; font-size: 11.5px; font-weight: 600;
-        color: var(--ok); background: var(--okbg); border: 1px solid var(--okline); border-radius: 999px;
-        padding: 4px 11px; }
-      .probadge[hidden] { display: none; }
+      .probadge { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; font-weight: 600; color: var(--ok); }
       .probadge a { color: var(--grey); font-weight: 500; cursor: pointer; text-decoration: underline; }
+      .prozone.is-pro .prorow, .prozone.is-pro .prolink, .prozone.is-pro .actpanel { display: none; }
 
-      @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+      .foot { display: flex; justify-content: space-between; gap: 10px; color: var(--grey); font-size: 10.5px; margin: 11px 4px 0; }
+      .foot a { color: inherit; text-decoration: none; white-space: nowrap; }
+      .foot a i { font-family: "Fraunces", Georgia, serif; font-weight: 600; color: var(--ink); }
+      .foot a i::after { content: "."; font-style: normal; color: var(--red); }
+
+      @media (prefers-reduced-transparency: reduce) { .glass, .status { background: var(--paper); border-color: var(--line); -webkit-backdrop-filter: none; backdrop-filter: none; } }
+      @media (prefers-reduced-motion: reduce) { * { transition: none !important; } button:active { transform: none !important; } }
     </style>
   </head>
   <body>
     <div class="head">
       <div class="mark">airlock<span class="dot">.</span></div>
-      <span class="status" id="status">ready</span>
-    </div>
-    <p class="sub">Lock it before you paste. Nothing here leaves your machine.</p>
-
-    <div class="field">
-      <label for="in">Paste anything sensitive</label>
-      <textarea id="in" spellcheck="false" placeholder="Paste a message with a name, email, or API key…"></textarea>
+      <span class="status" id="status" role="status">ready</span>
     </div>
 
-    <div class="field">
-      <label for="terms">Sensitive terms <span class="hint">client or project names, comma-separated</span></label>
-      <input id="terms" placeholder="Acme Health Systems, Project Falcon" />
+    <div class="compose glass">
+      <div class="field">
+        <label for="in">Paste anything sensitive</label>
+        <textarea id="in" spellcheck="false" placeholder="A message with a name, email or API key"></textarea>
+      </div>
+      <div class="field">
+        <label for="terms">Always lock <span class="hint">client or project names, comma separated</span></label>
+        <input id="terms" placeholder="Acme Health, Project Falcon" />
+      </div>
     </div>
 
     <div class="detected" id="detected"></div>
 
-    <div class="outwrap">
+    <div class="outwrap glass">
       <div class="outhead">
         <span class="outlabel">What leaves your machine</span>
         <button class="copy" id="copy" disabled>Copy locked</button>
@@ -175,22 +144,24 @@
     </div>
 
     <p class="pronote" id="pronote" hidden><span id="pronote-text"></span> still <b>exposed</b>.
-      Pro locks names and organizations automatically, on your device.
-      <a id="proupg">Get Pro</a></p>
+      Pro locks names and organizations for you. <a id="proupg">Get Pro</a></p>
 
-    <div class="prozone">
-      <button class="prolink prolink-buy" id="getpro" type="button">Get Airlock Pro</button>
-      <button class="prolink" id="actoggle" type="button">Have a Pro key? Activate</button>
-      <div class="actpanel" id="actpanel" hidden>
-        <input id="lickey" spellcheck="false" placeholder="Paste your Airlock Pro key" />
-        <button class="actbtn" id="actbtn" type="button">Activate Pro</button>
-        <p class="actmsg" id="actmsg"></p>
+    <div class="prozone glass" id="prozone">
+      <div class="prorow">
+        <p class="procopy" style="margin:0"><b>Airlock Pro</b><span>Locks names, orgs and places</span></p>
+        <button class="buy" id="getpro" type="button">Get Pro, $129 once</button>
       </div>
-      <span class="probadge" id="probadge" hidden>Pro active <a id="deact" title="Remove this license">remove</a></span>
+      <button class="prolink" id="actoggle" type="button">Already bought? Redeem your key</button>
+      <div class="actpanel" id="actpanel" hidden>
+        <input id="lickey" spellcheck="false" aria-label="License key" placeholder="Paste the key from your Gumroad receipt" />
+        <button class="actbtn" id="actbtn" type="button">Unlock Pro</button>
+        <p class="actmsg" id="actmsg" role="status"></p>
+      </div>
+      <span class="probadge" id="probadge" hidden>Pro is on <a id="deact" title="Remove this license">Remove</a></span>
     </div>
 
-    <p class="foot"><b>Provably local.</b> Detection runs in this popup. This extension requests no
-      network permission and makes no requests of its own.</p>
+    <p class="foot"><span>Runs on your device. No network permission.</span>
+      <a href="https://made-by-ac.com" target="_blank" rel="noopener">a <i>made</i> product</a></p>
 
     <script src="redact.js"></script>
     <script src="license-pubkey.js"></script>

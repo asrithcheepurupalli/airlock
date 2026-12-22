@@ -168,6 +168,7 @@
 
   function reflectPro(state) {
     proActive = !!(state && state.pro)
+    document.getElementById('prozone').classList.toggle('is-pro', proActive)
     if (proActive) {
       getPro.hidden = true
       actToggle.hidden = true
@@ -198,17 +199,17 @@
 
   async function doActivate() {
     const token = licKey.value.trim()
-    if (!token) { actMsg.textContent = 'Paste your Pro key first.'; actMsg.className = 'actmsg err'; return }
+    if (!token) { actMsg.textContent = 'Paste your key first.'; actMsg.className = 'actmsg err'; return }
+    // A Gumroad receipt key is redeemed on our page, which hands the result back.
+    if (/^[A-F0-9]{8}(-[A-F0-9]{8}){3}$/i.test(token)) { openActivatePage('#key=' + encodeURIComponent(token)); return }
     actBtn.disabled = true
     actMsg.textContent = 'Verifying…'
     actMsg.className = 'actmsg'
     const payload = License ? await License.activate(token) : null
     actBtn.disabled = false
     if (!payload) {
-      actMsg.innerHTML = 'That key did not verify. <a id="getkey" href="#">Get your key</a>'
+      actMsg.textContent = 'That does not look like a Gumroad key. Copy it from your receipt email.'
       actMsg.className = 'actmsg err'
-      const gk = document.getElementById('getkey')
-      if (gk) gk.addEventListener('click', (e) => { e.preventDefault(); openActivatePage() })
       return
     }
     licKey.value = ''
@@ -230,8 +231,8 @@
     else window.open(url, '_blank')
   })
 
-  function openActivatePage() {
-    const url = 'https://airlock.made-by-ac.com/activate.html'
+  function openActivatePage(hash = '') {
+    const url = 'https://airlock.made-by-ac.com/activate.html' + hash
     if (chrome.tabs?.create) chrome.tabs.create({ url })
     else window.open(url, '_blank')
   }

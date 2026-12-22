@@ -74,6 +74,14 @@ const AUDIENCE = [
   ['briefcase', 'Consultants and agencies', 'Every client is someone else\'s secret. Keep their names and numbers off a third party\'s servers.'],
 ]
 
+const FAQ = [
+  ['Does anything leave my computer?', 'Not from the extension. It holds no network permission and makes no requests of its own. The only message that reaches ChatGPT, Claude or Gemini is the one you send, with placeholders in it.'],
+  ['What does Free catch, and what needs Pro?', 'Free locks emails, phone numbers, cards, social security numbers, API keys, IP addresses and every term on your own list. Pro adds an on-device model that finds names, organizations and places.'],
+  ['Can it miss something?', 'Yes. No detector is perfect, so read the locked draft before you send it. For anything that must never slip, such as a client or project name, add it to your term list.'],
+  ['Do I see placeholders in the reply?', 'No. Airlock puts your real values back into the reply on your screen. The box you type in keeps the placeholders, so what you send stays locked.'],
+  ['Can I move Pro to another computer?', 'Yes. A key works in one browser at a time. Remove it from the popup on the old one, or redeem it on the new one and choose to move it.'],
+]
+
 export default function App() {
   useEffect(() => {
     const lenis = new Lenis({ duration: 0.9, smoothWheel: true })
@@ -107,14 +115,14 @@ export default function App() {
           <a href="#how">How it works</a>
           <a href="/demo">Demo</a>
           <a href="#pricing">Pricing</a>
-          <a href="/activate.html">Activate</a>
+          <a href="/activate.html">Redeem key</a>
           <a className="nav-cta" href="#pricing">Get Airlock</a>
         </div>
       </nav>
 
       <header className="hero" id="top">
         <p className="eyebrow">A <Wordmark name="made" /> product</p>
-        <h1>The AI you use should never<br />see your client's name.</h1>
+        <h1>The AI you use should never see your client's name.</h1>
         <p className="lede">Airlock is a privacy firewall for AI. It strips names, emails,
           secrets and client data out of your prompt on your own device, before a single
           word reaches ChatGPT, Claude or Gemini. Then it puts your real values back into the
@@ -124,21 +132,11 @@ export default function App() {
           <a className="btn-primary" href={links.free}>{freeLabel}</a>
           <a className="btn-ghost" href="#how">See how it works</a>
         </div>
-        <a
-          className="ph-badge"
-          href="https://www.producthunt.com/products/airlock-6?embed=true&utm_source=badge-featured&utm_medium=badge&utm_campaign=badge-airlock-6"
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label="Airlock on Product Hunt"
-          style={{ display: 'inline-block', marginTop: '24px' }}
-        >
-          <img
-            src="https://api.producthunt.com/widgets/embed-image/v1/featured.svg?post_id=1184875&theme=light&t=1782843190496"
-            alt="Airlock - Redact your prompts on-device before AI ever sees them | Product Hunt"
-            width="250"
-            height="54"
-          />
-        </a>
+        <ul className="hero-facts">
+          <li>No account</li>
+          <li>No network permission</li>
+          <li>ChatGPT, Claude and Gemini</li>
+        </ul>
 
         <div className="demo-frame">
           <div className="demo-frame-head">
@@ -244,7 +242,7 @@ export default function App() {
             <a className="tier-btn ghost" href={links.free}>{freeLabel}</a>
           </div>
           <div className="tier featured">
-            <span className="tier-flag">Most popular</span>
+            <span className="tier-flag">Recommended</span>
             <h3>Pro</h3>
             <p className="price">$129<span> once</span></p>
             <p className="tier-sub">Pay once. No subscription, ever.</p>
@@ -253,7 +251,7 @@ export default function App() {
               <li>Auto-catches names, orgs and places</li>
               <li>Replies restore your real values, locally</li>
             </ul>
-            <a className="tier-btn gumroad-button" href={links.pro}>{proLabel}</a>
+            <a className="tier-btn" href={links.pro}>{proLabel}</a>
           </div>
           <div className="tier">
             <h3>Practice</h3>
@@ -270,22 +268,39 @@ export default function App() {
         </div>
         <p className="pricing-note">Pro activates with an offline license key. Even when you pay,
           the extension still makes no network requests of its own. The proof survives the paywall.
-          {' '}<a href="/activate.html">Already bought? Activate your key</a>.</p>
+          {' '}<a href="/activate.html">Already bought? Redeem your key</a>.</p>
       </section>
 
-      <section className="cta" id="talk">
-        <h2>Want this for your practice?</h2>
-        <p>We are a small studio that builds sharp, defensible products and tunes them to
-          how you actually work. Tell us what you handle, and we will set Airlock up for it.</p>
-        <a className="cta-btn" href="mailto:asrith@made-by-ac.com?subject=Airlock">Talk to our studio</a>
+      <section className="upgrade">
+        <h2>Upgrading takes a minute</h2>
+        <ol className="upgrade-steps">
+          <li className="glass"><b>Get Pro</b><span>Pay once on Gumroad. Your key arrives by email.</span></li>
+          <li className="glass"><b>Paste the key</b><span>On the <a href="/activate.html">redeem page</a>, or straight into the Airlock popup.</span></li>
+          <li className="glass"><b>Keep working</b><span>Pro is on. Names, organizations and places now lock too.</span></li>
+        </ol>
+      </section>
+
+      <section className="faq">
+        <h2>Fair questions</h2>
+        {FAQ.map(([q, a]) => (
+          <details className="glass" key={q}><summary>{q}</summary><p>{a}</p></details>
+        ))}
+      </section>
+
+      <section className="cta glass" id="talk">
+        <h2>Lock it before you send it.</h2>
+        <p>Free covers emails, cards, keys, IDs and your own term list, with no daily limit.</p>
+        <a className="btn-primary" href={links.free}>{freeLabel}</a>
+        <p className="cta-alt">Setting it up for a practice or a team? <a href="mailto:asrith@made-by-ac.com?subject=Airlock">Talk to our studio</a>.</p>
       </section>
 
       <footer className="site-foot">
         <span className="brand"><Wordmark name="made" /></span>
-        <span className="muted">Airlock is a privacy firewall for AI. Built by our studio.</span>
+        <span className="muted">Airlock is a made. product, built by our studio.</span>
         <a className="muted" href="/support.html">Support</a>
         <a className="muted" href="/privacy.html">Privacy</a>
         <a className="muted" href="/terms.html">Terms</a>
+        <a className="muted" href="https://www.producthunt.com/products/airlock-6" target="_blank" rel="noopener noreferrer">Product Hunt</a>
       </footer>
     </div>
   )

@@ -7,10 +7,10 @@ const SAMPLE = `Draft a warm reply to my client Acme Health Systems. The main co
 const DEFAULT_TERMS = ['Acme Health Systems']
 
 const NER_LABELS = {
-  idle: 'BERT NER (bert-base-NER-uncased) — initialising',
-  loading: 'BERT NER — downloading model weights, first run only',
-  ready: 'BERT NER — running on your device, no server involved',
-  error: 'BERT NER unavailable — regex rules still active',
+  idle: 'Name model starting',
+  loading: 'Name model downloading, first run only',
+  ready: 'Name model running on your device',
+  error: 'Name model unavailable, rules still active',
 }
 
 // Types the NER model catches vs regex rules
@@ -136,7 +136,7 @@ export default function Demo() {
         <span className={`engine-dot engine-dot-${nerStatus}`} />
         <span className="engine-label">{NER_LABELS[nerStatus]}</span>
         {nerStatus === 'ready' && (
-          <span className="engine-detail">bert-base-NER-uncased · q8 · TensorFlow.js</span>
+          <span className="engine-detail">bert-base-NER-uncased · q8 · transformers.js</span>
         )}
       </div>
 
